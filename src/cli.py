@@ -19,6 +19,7 @@ from .engine import ExecutionEngine
 from .evaluators import create_evaluator
 from .models import (
     CLIConfig,
+    RunReport,
     Severity,
     SuiteSpec,
     TestStatus,
@@ -235,7 +236,7 @@ def list_suites(suites_dir: Path = typer.Option(Path("suites"), "--suites-dir", 
     for suite_path in suites:
         try:
             suite = SuiteSpec.from_yaml(str(suite_path))
-            categories = sorted(set(tc.owasp_category.value for tc in suite.test_cases))
+            categories = sorted({tc.owasp_category.value for tc in suite.test_cases})
             table.add_row(
                 suite_path.stem,
                 suite.description[:80] + "..." if len(suite.description) > 80 else suite.description,
@@ -273,7 +274,7 @@ async def report_async(
         run_uuid = __import__("uuid").UUID(run_id)
     except ValueError:
         console.print(f"[red]Invalid run ID format: {run_id}[/red]")
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
     report = await engine.get_run(run_uuid)
     if not report:

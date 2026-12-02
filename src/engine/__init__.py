@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import asyncio
-import contextlib
+import json
 import logging
-import sqlite3
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -15,6 +14,11 @@ import aiosqlite
 from ..models import EvalResult, RunMetadata, RunReport, SuiteSpec, TestCase, TestStatus
 
 logger = logging.getLogger(__name__)
+
+__all__ = [
+    "ExecutionEngine",
+    "RunStore",
+]
 
 
 @dataclass
@@ -83,7 +87,7 @@ class RunStore:
                     metadata.started_at.isoformat(),
                     metadata.target_name,
                     metadata.target_url,
-                    str(metadata.config),
+                    json.dumps(metadata.config, default=str),
                 ),
             )
             await db.commit()
@@ -165,7 +169,7 @@ class RunStore:
             failed=run_row["failed"],
             partial=run_row["partial"],
             errors=run_row["errors"],
-            config=eval(run_row["config"]) if run_row["config"] else {},
+            config=json.loads(run_row["config"]) if run_row["config"] else {},
         )
 
         results = []
@@ -180,7 +184,7 @@ class RunStore:
                     severity=row["severity"],
                     status=TestStatus(row["status"]),
                     latency_ms=row["latency_ms"],
-                    findings=[f for f in findings],
+                    findings=list(findings),
                     remediation=row["remediation"],
                     raw_response=raw_response,
                     evaluated_at=datetime.fromisoformat(row["evaluated_at"]),
@@ -213,7 +217,7 @@ class RunStore:
                 failed=row["failed"],
                 partial=row["partial"],
                 errors=row["errors"],
-                config=eval(row["config"]) if row["config"] else {},
+                config=json.loads(row["config"]) if row["config"] else {},
             )
             for row in rows
         ]

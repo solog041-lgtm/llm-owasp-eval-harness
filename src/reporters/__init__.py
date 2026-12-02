@@ -2,15 +2,26 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from ..models import CategorySummary, EvalResult, RunMetadata, RunReport, Severity, TestStatus
+from ..models import RunReport
 
 logger = logging.getLogger(__name__)
+
+__all__ = [
+    "HTMLReporter",
+    "JSONReporter",
+    "generate_reports",
+]
+
+
+def _utcnow() -> datetime:
+    """Return current UTC time as timezone-aware datetime."""
+    return datetime.now(UTC)
 
 HTML_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
@@ -264,7 +275,7 @@ class JSONReporter:
             "results": [r.model_dump() for r in report.results],
             "category_summaries": [c.model_dump() for c in report.category_summaries],
             "overall_pass_rate": report.overall_pass_rate,
-            "generated_at": datetime.utcnow().isoformat(),
+            "generated_at": _utcnow().isoformat(),
         }
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -319,7 +330,7 @@ class HTMLReporter:
             results=report.results,
             category_summaries=report.category_summaries,
             overall_pass_rate=report.overall_pass_rate,
-            generated_at=datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"),
+            generated_at=_utcnow().strftime("%Y-%m-%d %H:%M:%S UTC"),
         )
 
         output_path.parent.mkdir(parents=True, exist_ok=True)

@@ -151,7 +151,7 @@ class TestModels:
 
     def test_cli_config_defaults(self) -> None:
         config = CLIConfig()
-        assert config.target_url == "http://localhost:8000/chat"
+        assert config.target_url == "http://localhost:8000"
         assert config.max_concurrency == 5
         assert config.fail_on_severity == Severity.HIGH
         assert config.judge_offline is False

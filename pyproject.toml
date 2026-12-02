@@ -57,8 +57,8 @@ build-backend = "setuptools.build_meta"
 target-version = "py311"
 line-length = 100
 select = ["E", "F", "I", "W", "UP", "B", "C4", "PTH", "SIM", "T20"]
-ignore = ["S101", "PTH123"]
-per-file-ignores = { "tests/*" = ["S101"] }
+ignore = ["S101", "PTH123", "E501"]
+per-file-ignores = { "tests/*" = ["S101"], "src/cli.py" = ["B008"], "src/reporters/__init__.py" = ["E501"] }
 
 [tool.ruff.format]
 quote-style = "double"

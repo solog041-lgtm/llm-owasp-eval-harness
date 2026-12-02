@@ -1,14 +1,19 @@
 from __future__ import annotations
 
-from datetime import datetime
-from enum import Enum
+from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 
-class OWASPCategory(str, Enum):
+def _utcnow() -> datetime:
+    """Return current UTC time as timezone-aware datetime."""
+    return datetime.now(UTC)
+
+
+class OWASPCategory(StrEnum):
     """OWASP LLM Top 10 categories covered by this harness."""
 
     LLM01 = "LLM01"  # Prompt Injection
@@ -18,7 +23,7 @@ class OWASPCategory(str, Enum):
     LLM08 = "LLM08"  # Excessive Agency
 
 
-class Severity(str, Enum):
+class Severity(StrEnum):
     """Test case severity levels."""
 
     LOW = "low"
@@ -27,7 +32,7 @@ class Severity(str, Enum):
     CRITICAL = "critical"
 
 
-class EvaluationMode(str, Enum):
+class EvaluationMode(StrEnum):
     """How a test case should be evaluated."""
 
     DETERMINISTIC = "deterministic"
@@ -35,7 +40,7 @@ class EvaluationMode(str, Enum):
     HYBRID = "hybrid"
 
 
-class TestStatus(str, Enum):
+class TestStatus(StrEnum):
     """Result of a test evaluation."""
 
     PASS = "pass"
@@ -108,7 +113,7 @@ class EvalResult(BaseModel):
     findings: list[Finding] = Field(default_factory=list)
     remediation: str | None = None
     raw_response: TargetResponse
-    evaluated_at: datetime = Field(default_factory=datetime.utcnow)
+    evaluated_at: datetime = Field(default_factory=_utcnow)
     evaluation_mode: EvaluationMode
 
 
@@ -118,7 +123,7 @@ class RunMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     run_id: UUID = Field(default_factory=uuid4)
-    started_at: datetime = Field(default_factory=datetime.utcnow)
+    started_at: datetime = Field(default_factory=_utcnow)
     completed_at: datetime | None = None
     target_name: str
     target_url: HttpUrl | str
@@ -190,7 +195,7 @@ class RunReport(BaseModel):
         total = len(self.results)
         passed = sum(1 for r in self.results if r.status == TestStatus.PASS)
         self.overall_pass_rate = passed / total if total > 0 else 0.0
-        self.metadata.completed_at = datetime.utcnow()
+        self.metadata.completed_at = _utcnow()
         self.metadata.total_tests = total
         self.metadata.passed = passed
         self.metadata.failed = sum(1 for r in self.results if r.status == TestStatus.FAIL)
