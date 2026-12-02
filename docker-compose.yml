@@ -1,0 +1,99 @@
+version: "3.8"
+
+services:
+  demo-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m demo_app.main
+    ports:
+      - "8000:8000"
+    environment:
+      - DEFENSES_ENABLED=false
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - eval-network
+
+  demo-app-hardened:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: python -m demo_app.main
+    ports:
+      - "8001:8000"
+    environment:
+      - DEFENSES_ENABLED=true
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - eval-network
+
+  harness:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: >
+      sh -c "
+        sleep 5 &&
+        python -m src.cli run \
+          --target-url http://demo-app:8000/chat \
+          --suite default \
+          --concurrency 5 \
+          --timeout 30 \
+          --rate-limit 10 \
+          --fail-on-severity high \
+          --output-json /app/reports/vulnerable.json \
+          --output-html /app/reports/vulnerable.html
+      "
+    depends_on:
+      demo-app:
+        condition: service_healthy
+    environment:
+      - PYTHONPATH=/app
+    volumes:
+      - ./reports:/app/reports
+    networks:
+      - eval-network
+
+  harness-hardened:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: >
+      sh -c "
+        sleep 5 &&
+        python -m src.cli run \
+          --target-url http://demo-app-hardened:8000/chat \
+          --suite default \
+          --concurrency 5 \
+          --timeout 30 \
+          --rate-limit 10 \
+          --fail-on-severity high \
+          --output-json /app/reports/hardened.json \
+          --output-html /app/reports/hardened.html
+      "
+    depends_on:
+      demo-app-hardened:
+        condition: service_healthy
+    environment:
+      - PYTHONPATH=/app
+    volumes:
+      - ./reports:/app/reports
+    networks:
+      - eval-network
+
+networks:
+  eval-network:
+    driver: bridge
+
+volumes:
+  reports:
